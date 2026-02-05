@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluation Details - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="page-header">
+        <div>
+            <h2>⭐ Evaluation #{{ evaluation.id }}</h2>
+            <p class="bid-meta">
+                For Bid: <a href="{{ url_for('bid.view_bid', bid_id=evaluation.bid_id) }}">{{ evaluation.bid.title
+                    }}</a>
+            </p>
+        </div>
+        <div>
+            {% if not evaluation.is_locked and current_user.id == evaluation.evaluator_id %}
+            <form method="POST" action="{{ url_for('evaluation.lock_evaluation', evaluation_id=evaluation.id) }}"
+                style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-danger"
+                    onclick="return confirm('Lock this evaluation? This cannot be undone!')">
+                    🔒 Lock Evaluation
+                </button>
+            </form>
+            <a href="{{ url_for('evaluation.evaluate_bid', bid_id=evaluation.bid_id) }}" class="btn btn-primary">
+                ✏️ Edit
+            </a>
+            {% endif %}
+            <a href="{{ url_for('evaluation.dashboard') }}" class="btn btn-secondary">← Back</a>
+        </div>
+    </div>
+
+    <div class="detail-card">
+        <h3>📊 Evaluation Summary</h3>
+        <table class="detail-table">
+            <tr>
+                <th>Evaluator:</th>
+                <td>{{ evaluation.evaluator.username }} ({{ evaluation.evaluator.role }})</td>
+            </tr>
+            <tr>
+                <th>Total Score:</th>
+                <td><strong style="font-size: 1.5rem; color: var(--primary-color);">{{ evaluation.score }}/100</strong>
+                </td>
+            </tr>
+            <tr>
+                <th>Status:</th>
+                <td>
+                    {% if evaluation.is_locked %}
+                    <span class="status-badge status-locked">🔒 Locked (Final)</span>
+                    {% else %}
+                    <span class="status-badge status-draft">Draft</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>Evaluated On:</th>
+                <td>{{ evaluation.evaluated_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="detail-card">
+        <h3>📋 Criteria Breakdown</h3>
+        <div class="criteria-breakdown">
+            <div class="criteria-item">
+                <div class="criteria-label">Technical Capability</div>
+                <div class="criteria-score">{{ evaluation.criteria.technical }}/25</div>
+                <div class="criteria-bar">
+                    <div class="criteria-fill" style="width: {{ (evaluation.criteria.technical / 25 * 100)|int }}%">
+                    </div>
+                </div>
+            </div>
+
+            <div class="criteria-item">
+                <div class="criteria-label">Financial Viability</div>
+                <div class="criteria-score">{{ evaluation.criteria.financial }}/25</div>
+                <div class="criteria-bar">
+                    <div class="criteria-fill" style="width: {{ (evaluation.criteria.financial / 25 * 100)|int }}%">
+                    </div>
+                </div>
+            </div>
+
+            <div class="criteria-item">
+                <div class="criteria-label">Experience & Track Record</div>
+                <div class="criteria-score">{{ evaluation.criteria.experience }}/25</div>
+                <div class="criteria-bar">
+                    <div class="criteria-fill" style="width: {{ (evaluation.criteria.experience / 25 * 100)|int }}%">
+                    </div>
+                </div>
+            </div>
+
+            <div class="criteria-item">
+                <div class="criteria-label">Compliance & Documentation</div>
+                <div class="criteria-score">{{ evaluation.criteria.compliance }}/25</div>
+                <div class="criteria-bar">
+                    <div class="criteria-fill" style="width: {{ (evaluation.criteria.compliance / 25 * 100)|int }}%">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if evaluation.comments %}
+    <div class="detail-card">
+        <h3>💬 Comments & Recommendations</h3>
+        <p style="white-space: pre-wrap;">{{ evaluation.comments }}</p>
+    </div>
+    {% endif %}
+
+    <div class="detail-card blockchain-info">
+        <h3>🔗 Blockchain Verification</h3>
+        <p>This evaluation is recorded in the immutable blockchain audit log.</p>
+        <a href="{{ url_for('auditor.entity_history', entity_type='EVALUATION', entity_id=evaluation.id) }}"
+            class="btn btn-primary">
+            View Blockchain History
+        </a>
+    </div>
+</div>
+{% endblock %}

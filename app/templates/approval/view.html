@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Approval Details - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="page-header">
+        <div>
+            <h2>✅ Approval #{{ approval.id }}</h2>
+            <p class="bid-meta">
+                For Bid: <a href="{{ url_for('bid.view_bid', bid_id=approval.bid_id) }}">{{ approval.bid.title }}</a>
+            </p>
+        </div>
+        <div>
+            <a href="{{ url_for('approval.dashboard') }}" class="btn btn-secondary">← Back</a>
+        </div>
+    </div>
+
+    <div class="detail-card">
+        <h3>📊 Approval Summary</h3>
+        <table class="detail-table">
+            <tr>
+                <th>Approval Type:</th>
+                <td><strong>{{ approval.approval_type.replace('_', ' ').title() }}</strong></td>
+            </tr>
+            <tr>
+                <th>Approver:</th>
+                <td>{{ approval.approver.username }} ({{ approval.approver.role }})</td>
+            </tr>
+            <tr>
+                <th>Decision:</th>
+                <td>
+                    {% if approval.status == 'APPROVED' %}
+                    <span class="status-badge status-approved">✅ APPROVED</span>
+                    {% else %}
+                    <span class="status-badge status-rejected">❌ REJECTED</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>Date:</th>
+                <td>{{ approval.approved_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            </tr>
+            <tr>
+                <th>Signature Hash:</th>
+                <td><code>{{ approval.signature_hash }}</code></td>
+            </tr>
+        </table>
+    </div>
+
+    {% if approval.comments %}
+    <div class="detail-card">
+        <h3>💬 Comments & Justification</h3>
+        <p style="white-space: pre-wrap;">{{ approval.comments }}</p>
+    </div>
+    {% endif %}
+
+    <div class="detail-card">
+        <h3>📋 Bid Information</h3>
+        <table class="detail-table">
+            <tr>
+                <th>Title:</th>
+                <td>{{ approval.bid.title }}</td>
+            </tr>
+            <tr>
+                <th>Vendor:</th>
+                <td>{{ approval.bid.vendor.company_name }}</td>
+            </tr>
+            <tr>
+                <th>Price:</th>
+                <td><strong>₹{{ "{:,.2f}".format(approval.bid.price) }}</strong></td>
+            </tr>
+            <tr>
+                <th>Current Status:</th>
+                <td><span class="status-badge status-{{ approval.bid.status.lower() }}">{{
+                        approval.bid.status.replace('_', ' ') }}</span></td>
+            </tr>
+        </table>
+        <div style="margin-top: 1rem;">
+            <a href="{{ url_for('bid.view_bid', bid_id=approval.bid_id) }}" class="btn btn-primary">
+                View Full Bid Details
+            </a>
+        </div>
+    </div>
+
+    <div class="detail-card blockchain-info">
+        <h3>🔗 Blockchain Verification</h3>
+        <p>This approval is recorded in the immutable blockchain audit log with digital signature.</p>
+        <a href="{{ url_for('auditor.entity_history', entity_type='APPROVAL', entity_id=approval.id) }}"
+            class="btn btn-primary">
+            View Blockchain History
+        </a>
+    </div>
+</div>
+{% endblock %}

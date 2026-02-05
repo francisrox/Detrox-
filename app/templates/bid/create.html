@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Create Bid - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>📝 Create New Bid</h2>
+
+    <div class="form-container">
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <div class="form-group">
+                <label for="title">Bid Title *</label>
+                <input type="text" id="title" name="title" required
+                    placeholder="e.g., Supply of Advanced Radar Systems">
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description *</label>
+                <textarea id="description" name="description" required rows="6"
+                    placeholder="Detailed description of the bid, requirements, specifications..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="price">Bid Price (INR ₹) *</label>
+                <input type="number" id="price" name="price" step="0.01" min="0" required
+                    placeholder="e.g., 125000000.00">
+            </div>
+
+            <div class="form-group">
+                <label for="document">Supporting Documents (Optional)</label>
+                <input type="file" id="document" name="document" accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg">
+                <small>Allowed: PDF, DOCX, DOC, TXT, PNG, JPG, JPEG (Max 10MB)</small>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">💾 Save as Draft</button>
+                <a href="{{ url_for('bid.list_bids') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="info-box">
+        <h4>ℹ️ Important Information</h4>
+        <ul>
+            <li>All bids are saved as drafts initially</li>
+            <li>You can edit drafts before submission</li>
+            <li>Once submitted, bids enter the evaluation workflow</li>
+            <li>All actions are recorded in the blockchain for transparency</li>
+            <li>Document hash will be calculated for integrity verification</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Vendors - Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>🏢 Vendor Management</h2>
+
+    <div class="detail-card">
+        <h3>All Vendors ({{ vendors|length }})</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Company Name</th>
+                    <th>Registration #</th>
+                    <th>Contact Person</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for vendor in vendors %}
+                <tr>
+                    <td>#{{ vendor.id }}</td>
+                    <td><strong>{{ vendor.company_name }}</strong></td>
+                    <td>{{ vendor.registration_number }}</td>
+                    <td>{{ vendor.contact_person }}</td>
+                    <td>{{ vendor.email }}</td>
+                    <td>{{ vendor.phone }}</td>
+                    <td>
+                        {% if vendor.verification_status == 'VERIFIED' %}
+                        <span class="status-badge status-approved">✅ Verified</span>
+                        {% elif vendor.verification_status == 'PENDING' %}
+                        <span class="status-badge status-submitted">⏳ Pending</span>
+                        {% else %}
+                        <span class="status-badge status-rejected">❌ Rejected</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ vendor.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        {% if vendor.verification_status == 'PENDING' %}
+                        <form method="POST" action="{{ url_for('admin.verify_vendor', vendor_id=vendor.id) }}"
+                            style="display: inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                            <button type="submit" class="btn btn-sm btn-success"
+                                onclick="return confirm('Verify this vendor?')">
+                                ✅ Verify
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('admin.reject_vendor', vendor_id=vendor.id) }}"
+                            style="display: inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                            <button type="submit" class="btn btn-sm btn-danger"
+                                onclick="return confirm('Reject this vendor?')">
+                                ❌ Reject
+                            </button>
+                        </form>
+                        {% endif %}
+                        <a href="{{ url_for('auditor.entity_history', entity_type='VENDOR', entity_id=vendor.id) }}"
+                            class="btn btn-sm">View History</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="detail-card" style="margin-top: 2rem;">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">← Back to Admin Dashboard</a>
+    </div>
+</div>
+{% endblock %}

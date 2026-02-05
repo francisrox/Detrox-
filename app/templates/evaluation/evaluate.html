@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluate Bid - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>⭐ Evaluate Bid: {{ bid.title }}</h2>
+
+    {% if existing_eval and existing_eval.is_locked %}
+    <div class="alert alert-warning">
+        ⚠️ This evaluation is locked and cannot be modified.
+    </div>
+    {% endif %}
+
+    <div class="bid-details-grid">
+        <div class="detail-card">
+            <h3>📋 Bid Information</h3>
+            <table class="detail-table">
+                <tr>
+                    <th>Vendor:</th>
+                    <td>{{ bid.vendor.company_name }}</td>
+                </tr>
+                <tr>
+                    <th>Price:</th>
+                    <td><strong>₹{{ "{:,.2f}".format(bid.price) }}</strong></td>
+                </tr>
+                <tr>
+                    <th>Submitted:</th>
+                    <td>{{ bid.submitted_at.strftime('%Y-%m-%d %H:%M') if bid.submitted_at else '-' }}</td>
+                </tr>
+            </table>
+            <div style="margin-top: 1rem;">
+                <a href="{{ url_for('bid.view_bid', bid_id=bid.id) }}" class="btn btn-secondary" target="_blank">
+                    📄 View Full Bid Details
+                </a>
+            </div>
+        </div>
+
+        <div class="detail-card">
+            <h3>📝 Description</h3>
+            <p>{{ bid.description }}</p>
+        </div>
+    </div>
+
+    {% if not existing_eval or not existing_eval.is_locked %}
+    <div class="form-container">
+        <h3>{% if existing_eval %}Update{% else %}Submit{% endif %} Evaluation</h3>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <div class="criteria-grid">
+                <div class="form-group">
+                    <label for="technical">Technical Capability (0-25)</label>
+                    <input type="number" id="technical" name="technical" min="0" max="25" required
+                        value="{{ existing_eval.criteria.technical if existing_eval else 0 }}">
+                    <small>Assess technical specifications and capabilities</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="financial">Financial Viability (0-25)</label>
+                    <input type="number" id="financial" name="financial" min="0" max="25" required
+                        value="{{ existing_eval.criteria.financial if existing_eval else 0 }}">
+                    <small>Evaluate pricing and financial stability</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="experience">Experience & Track Record (0-25)</label>
+                    <input type="number" id="experience" name="experience" min="0" max="25" required
+                        value="{{ existing_eval.criteria.experience if existing_eval else 0 }}">
+                    <small>Review past performance and experience</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="compliance">Compliance & Documentation (0-25)</label>
+                    <input type="number" id="compliance" name="compliance" min="0" max="25" required
+                        value="{{ existing_eval.criteria.compliance if existing_eval else 0 }}">
+                    <small>Check regulatory compliance and documentation</small>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="score">Total Score (0-100) *</label>
+                <input type="number" id="score" name="score" min="0" max="100" required
+                    value="{{ existing_eval.score if existing_eval else 0 }}" readonly style="background: #f3f4f6;">
+                <small>Auto-calculated from criteria scores above</small>
+            </div>
+
+            <div class="form-group">
+                <label for="comments">Comments & Recommendations</label>
+                <textarea id="comments" name="comments" rows="6"
+                    placeholder="Provide detailed feedback, recommendations, and justification for your scores...">{{ existing_eval.comments if existing_eval else '' }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    💾 {% if existing_eval %}Update{% else %}Submit{% endif %} Evaluation
+                </button>
+                <a href="{{ url_for('evaluation.dashboard') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Auto-calculate total score
+        const criteriaInputs = ['technical', 'financial', 'experience', 'compliance'];
+        const scoreInput = document.getElementById('score');
+
+        criteriaInputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', calculateTotal);
+        });
+
+        function calculateTotal() {
+            let total = 0;
+            criteriaInputs.forEach(id => {
+                total += parseInt(document.getElementById(id).value) || 0;
+            });
+            scoreInput.value = total;
+        }
+
+        // Calculate on page load
+        calculateTotal();
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

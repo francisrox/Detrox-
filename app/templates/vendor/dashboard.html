@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Vendor Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard">
+    <h2>🏢 Vendor Dashboard</h2>
+
+    {% if vendor %}
+    <div class="dashboard-grid">
+        <div class="detail-card">
+            <h3>Company Information</h3>
+            <table class="detail-table">
+                <tr>
+                    <th>Company:</th>
+                    <td>{{ vendor.company_name }}</td>
+                </tr>
+                <tr>
+                    <th>Registration:</th>
+                    <td>{{ vendor.registration_number }}</td>
+                </tr>
+                <tr>
+                    <th>Status:</th>
+                    <td>
+                        <span class="status-badge status-{{ vendor.verification_status.lower() }}">
+                            {{ vendor.verification_status }}
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Contact:</th>
+                    <td>{{ vendor.contact_person }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="detail-card">
+            <h3>📋 Bid Management</h3>
+            <div class="action-buttons">
+                <a href="{{ url_for('bid.list_bids') }}" class="btn btn-primary">View My Bids</a>
+                {% if vendor.verification_status == 'VERIFIED' %}
+                <a href="{{ url_for('bid.create_bid') }}" class="btn btn-success">+ Create New Bid</a>
+                {% else %}
+                <p class="warning-message">⚠️ Your account must be verified before submitting bids</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>📭 No vendor profile found.</p>
+        <a href="{{ url_for('vendor.register_vendor') }}">Register your company</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

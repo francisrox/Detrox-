@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Dashboard - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>🔍 Audit & Blockchain Verification</h2>
+
+    <!-- Blockchain Integrity Check -->
+    <div class="detail-card">
+        <h3>🔗 Blockchain Integrity Check</h3>
+        <button onclick="verifyChain()" class="btn btn-primary">
+            🔒 Verify Blockchain Integrity
+        </button>
+        <div id="verification-result" style="margin-top: 1rem;"></div>
+    </div>
+
+    <!-- Entity History Viewer -->
+    <div class="detail-card" style="margin-top: 2rem;">
+        <h3>📜 View Entity History</h3>
+        <p>View complete blockchain audit trail for any entity in the system.</p>
+
+        <form id="historyForm" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: end;">
+            <div class="form-group" style="margin: 0;">
+                <label for="entity_type">Entity Type</label>
+                <select id="entity_type" name="entity_type" class="form-input" required>
+                    <option value="">-- Select Type --</option>
+                    <option value="BID">Bid</option>
+                    <option value="VENDOR">Vendor</option>
+                    <option value="EVALUATION">Evaluation</option>
+                    <option value="APPROVAL">Approval</option>
+                    <option value="USER">User</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+                <label for="entity_id">Entity ID</label>
+                <input type="number" id="entity_id" name="entity_id" class="form-input" placeholder="e.g., 1" min="1"
+                    required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                🔍 View History
+            </button>
+        </form>
+
+        <div id="history-result" style="margin-top: 2rem;"></div>
+    </div>
+
+    <!-- Recent Activity Timeline -->
+    <div class="detail-card" style="margin-top: 2rem;">
+        <h3>⏰ Recent Activity Timeline</h3>
+        <button onclick="loadTimeline()" class="btn btn-secondary">
+            📊 Load Recent Activity
+        </button>
+        <div id="timeline" style="margin-top: 1rem;"></div>
+    </div>
+</div>
+
+<style>
+    .blockchain-log {
+        background: #f8f9fa;
+        border-left: 4px solid var(--primary-color);
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-radius: 4px;
+    }
+
+    .blockchain-log:hover {
+        background: #e9ecef;
+    }
+
+    .log-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .log-index {
+        background: var(--primary-color);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 0.875rem;
+    }
+
+    .log-timestamp {
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+
+    .log-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+    }
+
+    .log-detail-item {
+        font-size: 0.875rem;
+    }
+
+    .log-detail-item strong {
+        color: var(--primary-color);
+    }
+
+    .hash-display {
+        font-family: 'Courier New', monospace;
+        font-size: 0.75rem;
+        background: #e9ecef;
+        padding: 0.5rem;
+        border-radius: 4px;
+        word-break: break-all;
+        margin-top: 0.5rem;
+    }
+
+    .alert-success {
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+    }
+
+    .alert-danger {
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+    }
+
+    .alert-info {
+        background: #d1ecf1;
+        border: 1px solid #bee5eb;
+        color: #0c5460;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+    }
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Verify blockchain integrity
+    async function verifyChain() {
+        const resultDiv = document.getElementById('verification-result');
+        resultDiv.innerHTML = '<p>⏳ Verifying blockchain...</p>';
+
+        try {
+            const response = await fetch('/audit/api/verify-chain');
+            const data = await response.json();
+
+            const statusClass = data.valid ? 'alert-success' : 'alert-danger';
+            const statusIcon = data.valid ? '✅' : '❌';
+
+            resultDiv.innerHTML = `
+                <div class="${statusClass}">
+                    <h4>${statusIcon} ${data.valid ? 'BLOCKCHAIN VALID' : 'BLOCKCHAIN COMPROMISED'}</h4>
+                    <p><strong>Total Blocks:</strong> ${data.total_blocks}</p>
+                    <p><strong>Message:</strong> ${data.message}</p>
+                    ${data.tampered_block !== null ? `<p><strong>Tampered Block:</strong> #${data.tampered_block}</p>` : ''}
+                </div>
+            `;
+        } catch (error) {
+            resultDiv.innerHTML = `<div class="alert-danger">❌ Error: ${error.message}</div>`;
+        }
+    }
+
+    // View entity history
+    document.getElementById('historyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const entityType = document.getElementById('entity_type').value;
+        const entityId = document.getElementById('entity_id').value;
+        const resultDiv = document.getElementById('history-result');
+
+        resultDiv.innerHTML = '<p>⏳ Loading history...</p>';
+
+        try {
+            const response = await fetch(`/audit/api/entity/${entityType}/${entityId}`);
+            const data = await response.json();
+
+            if (data.history && data.history.length > 0) {
+                let html = `<h4>📜 Complete History for ${entityType} #${entityId} (${data.history.length} entries)</h4>`;
+
+                data.history.forEach(log => {
+                    const timestamp = new Date(log.timestamp).toLocaleString();
+                    const snapshot = JSON.stringify(log.data_snapshot, null, 2);
+
+                    html += `
+                        <div class="blockchain-log">
+                            <div class="log-header">
+                                <span class="log-index">Block #${log.block_index}</span>
+                                <span class="log-timestamp">⏰ ${timestamp}</span>
+                            </div>
+                            <div class="log-details">
+                                <div class="log-detail-item">
+                                    <strong>Action:</strong> ${log.action_type}
+                                </div>
+                                <div class="log-detail-item">
+                                    <strong>User ID:</strong> ${log.user_id}
+                                </div>
+                                <div class="log-detail-item">
+                                    <strong>Entity:</strong> ${log.entity_type} #${log.entity_id}
+                                </div>
+                            </div>
+                            <details style="margin-top: 0.5rem;">
+                                <summary style="cursor: pointer; color: var(--primary-color);">📊 View Data Snapshot</summary>
+                                <pre style="background: #f8f9fa; padding: 0.5rem; border-radius: 4px; overflow-x: auto; font-size: 0.75rem;">${snapshot}</pre>
+                            </details>
+                            <div class="hash-display">
+                                <strong>🔒 Hash:</strong> ${log.current_hash}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                resultDiv.innerHTML = html;
+            } else {
+                resultDiv.innerHTML = '<div class="alert-info">ℹ️ No blockchain logs found for this entity.</div>';
+            }
+        } catch (error) {
+            resultDiv.innerHTML = `<div class="alert-danger">❌ Error: ${error.message}</div>`;
+        }
+    });
+
+    // Load recent activity timeline
+    async function loadTimeline() {
+        const timelineDiv = document.getElementById('timeline');
+        timelineDiv.innerHTML = '<p>⏳ Loading timeline...</p>';
+
+        try {
+            const response = await fetch('/audit/api/timeline?limit=20');
+            const data = await response.json();
+
+            if (data.logs && data.logs.length > 0) {
+                let html = `<h4>📊 Recent Activity (Last ${data.logs.length} actions)</h4>`;
+
+                data.logs.forEach(log => {
+                    const timestamp = new Date(log.timestamp).toLocaleString();
+
+                    html += `
+                        <div class="blockchain-log">
+                            <div class="log-header">
+                                <span class="log-index">Block #${log.block_index}</span>
+                                <span class="log-timestamp">⏰ ${timestamp}</span>
+                            </div>
+                            <div class="log-details">
+                                <div class="log-detail-item">
+                                    <strong>Action:</strong> ${log.action_type}
+                                </div>
+                                <div class="log-detail-item">
+                                    <strong>Entity:</strong> ${log.entity_type} #${log.entity_id}
+                                </div>
+                                <div class="log-detail-item">
+                                    <strong>User ID:</strong> ${log.user_id}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                timelineDiv.innerHTML = html;
+            } else {
+                timelineDiv.innerHTML = '<div class="alert-info">ℹ️ No activity found.</div>';
+            }
+        } catch (error) {
+            timelineDiv.innerHTML = `<div class="alert-danger">❌ Error: ${error.message}</div>`;
+        }
+    }
+</script>
+{% endblock %}

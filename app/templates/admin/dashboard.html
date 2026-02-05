@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>🔧 Admin Dashboard</h2>
+
+    <div class="stats-grid"
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <div class="stat-card">
+            <h3>👥 Users</h3>
+            <p class="stat-number">{{ stats.total_users }}</p>
+        </div>
+        <div class="stat-card">
+            <h3>🏢 Vendors</h3>
+            <p class="stat-number">{{ stats.total_vendors }}</p>
+            <small>{{ stats.verified_vendors }} verified</small>
+        </div>
+        <div class="stat-card">
+            <h3>📋 Bids</h3>
+            <p class="stat-number">{{ stats.total_bids }}</p>
+            <small>{{ stats.submitted_bids }} submitted</small>
+        </div>
+        <div class="stat-card">
+            <h3>⭐ Evaluations</h3>
+            <p class="stat-number">{{ stats.total_evaluations }}</p>
+        </div>
+        <div class="stat-card">
+            <h3>✅ Approvals</h3>
+            <p class="stat-number">{{ stats.total_approvals }}</p>
+        </div>
+        <div class="stat-card">
+            <h3>🔗 Blockchain Logs</h3>
+            <p class="stat-number">{{ stats.blockchain_logs }}</p>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="detail-card">
+            <h3>📊 Bid Status Breakdown</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th>Count</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for status, count in bid_status_counts %}
+                    <tr>
+                        <td><span class="status-badge status-{{ status.lower() }}">{{ status.replace('_', ' ') }}</span>
+                        </td>
+                        <td><strong>{{ count }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pending_vendors %}
+        <div class="detail-card">
+            <h3>⏳ Pending Vendor Verifications</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Registered</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for vendor in pending_vendors %}
+                    <tr>
+                        <td>{{ vendor.company_name }}</td>
+                        <td>{{ vendor.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <a href="{{ url_for('vendor.dashboard') }}" class="btn btn-sm">Review</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <div class="detail-card">
+            <h3>📋 Recent Bids</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bid in recent_bids %}
+                    <tr>
+                        <td>#{{ bid.id }}</td>
+                        <td>{{ bid.title[:40] }}...</td>
+                        <td><span class="status-badge status-{{ bid.status.lower() }}">{{ bid.status.replace('_', ' ')
+                                }}</span></td>
+                        <td>{{ bid.created_at.strftime('%Y-%m-%d') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="detail-card">
+            <h3>👥 Recent Users</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 30%;">Username</th>
+                        <th style="width: 40%;">Role</th>
+                        <th style="width: 30%;">Registered</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in recent_users %}
+                    <tr>
+                        <td><strong>{{ user.username }}</strong></td>
+                        <td><span class="badge">{{ user.role }}</span></td>
+                        <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="detail-card" style="margin-top: 2rem;">
+        <h3>🔧 Admin Actions</h3>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <a href="{{ url_for('admin.users') }}" class="btn btn-primary">👥 Manage Users</a>
+            <a href="{{ url_for('admin.vendors') }}" class="btn btn-primary">🏢 Manage Vendors</a>
+            <a href="{{ url_for('admin.system_health') }}" class="btn btn-primary">🏥 System Health</a>
+            <a href="{{ url_for('auditor.dashboard') }}" class="btn btn-secondary">🔍 Audit Logs</a>
+            <a href="{{ url_for('bid.list_bids') }}" class="btn btn-secondary">📋 All Bids</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-card {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .stat-card h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .stat-card small {
+        opacity: 0.8;
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}

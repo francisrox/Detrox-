@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Review Bid - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>✅ {{ approval_type.replace('_', ' ').title() }} Approval Review</h2>
+
+    {% if existing_approval %}
+    <div class="alert alert-info">
+        ℹ️ You have already {{ 'approved' if existing_approval.status == 'APPROVED' else 'rejected' }} this bid.
+        <a href="{{ url_for('approval.view_approval', approval_id=existing_approval.id) }}">View your decision</a>
+    </div>
+    {% endif %}
+
+    <div class="bid-details-grid">
+        <div class="detail-card">
+            <h3>📋 Bid Information</h3>
+            <table class="detail-table">
+                <tr>
+                    <th>Bid ID:</th>
+                    <td>#{{ bid.id }}</td>
+                </tr>
+                <tr>
+                    <th>Title:</th>
+                    <td><strong>{{ bid.title }}</strong></td>
+                </tr>
+                <tr>
+                    <th>Vendor:</th>
+                    <td>{{ bid.vendor.company_name }}</td>
+                </tr>
+                <tr>
+                    <th>Price:</th>
+                    <td><strong>₹{{ "{:,.2f}".format(bid.price) }}</strong></td>
+                </tr>
+                <tr>
+                    <th>Status:</th>
+                    <td><span class="status-badge status-{{ bid.status.lower() }}">{{ bid.status.replace('_', ' ')
+                            }}</span></td>
+                </tr>
+                <tr>
+                    <th>Submitted:</th>
+                    <td>{{ bid.submitted_at.strftime('%Y-%m-%d %H:%M') if bid.submitted_at else '-' }}</td>
+                </tr>
+            </table>
+            <div style="margin-top: 1rem;">
+                <a href="{{ url_for('bid.view_bid', bid_id=bid.id) }}" class="btn btn-secondary" target="_blank">
+                    📄 View Full Bid Details
+                </a>
+            </div>
+        </div>
+
+        <div class="detail-card">
+            <h3>⭐ Evaluation Summary</h3>
+            {% if evaluations %}
+            <p><strong>Average Score:</strong> <span style="font-size: 1.5rem; color: var(--primary-color);">{{
+                    "%.1f"|format(avg_score) }}/100</span></p>
+            <p><strong>Number of Evaluations:</strong> {{ evaluations|length }}</p>
+            <table class="data-table" style="margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>Evaluator</th>
+                        <th>Score</th>
+                        <th>Comments</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for eval in evaluations %}
+                    <tr>
+                        <td>{{ eval.evaluator.username }}</td>
+                        <td><strong>{{ eval.score }}/100</strong></td>
+                        <td>{{ eval.comments[:50] if eval.comments else '-' }}{% if eval.comments and
+                            eval.comments|length > 50 %}...{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty-state">No evaluations available</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="detail-card">
+        <h3>📝 Description</h3>
+        <p>{{ bid.description }}</p>
+    </div>
+
+    {% if previous_approvals %}
+    <div class="detail-card">
+        <h3>✅ Previous Approvals</h3>
+        <div class="approval-timeline">
+            {% for prev_approval in previous_approvals %}
+            <div class="approval-step {% if prev_approval.status == 'APPROVED' %}approved{% else %}rejected{% endif %}">
+                <div class="approval-icon">
+                    {% if prev_approval.status == 'APPROVED' %}✅{% else %}❌{% endif %}
+                </div>
+                <div class="approval-details">
+                    <h4>{{ prev_approval.approval_type.replace('_', ' ').title() }} Approval</h4>
+                    <p>
+                        <strong>{{ prev_approval.approver.username }}</strong>
+                        {{ 'approved' if prev_approval.status == 'APPROVED' else 'rejected' }}
+                        on {{ prev_approval.approved_at.strftime('%Y-%m-%d %H:%M') }}
+                    </p>
+                    {% if prev_approval.comments %}
+                    <p class="approval-comment">💬 {{ prev_approval.comments }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not existing_approval %}
+    <div class="form-container">
+        <h3>Make Your Decision</h3>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <div class="form-group">
+                <label>Decision *</label>
+                <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                        <input type="radio" name="decision" value="approve" required>
+                        <span style="color: var(--success-color); font-weight: 600;">✅ Approve</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                        <input type="radio" name="decision" value="reject" required>
+                        <span style="color: var(--danger-color); font-weight: 600;">❌ Reject</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="comments">Comments & Justification</label>
+                <textarea id="comments" name="comments" rows="6"
+                    placeholder="Provide detailed reasoning for your decision, including any concerns or recommendations..."></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    💾 Submit Decision
+                </button>
+                <a href="{{ url_for('approval.dashboard') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

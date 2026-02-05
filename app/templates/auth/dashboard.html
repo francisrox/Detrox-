@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>Welcome, {{ current_user.username }}!</h2>
+    <p>Role: <strong>{{ current_user.role }}</strong></p>
+
+    <div class="dashboard-info">
+        <p>This is your dashboard. Navigate using the menu above.</p>
+    </div>
+</div>
+{% endblock %}

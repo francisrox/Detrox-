@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}{{ bid.title }} - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="bid-header">
+        <div>
+            <h2>{{ bid.title }}</h2>
+            <p class="bid-meta">
+                Bid #{{ bid.id }} | Version {{ bid.version }} |
+                <span class="status-badge status-{{ bid.status.lower() }}">{{ bid.status.replace('_', ' ') }}</span>
+            </p>
+        </div>
+        <div class="bid-actions">
+            {% if current_user.role == 'VENDOR' and bid.status == 'DRAFT' %}
+            <form method="POST" action="{{ url_for('bid.submit_bid', bid_id=bid.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-success"
+                    onclick="return confirm('Submit this bid for evaluation?')">
+                    🚀 Submit Bid
+                </button>
+            </form>
+            <a href="{{ url_for('bid.update_bid', bid_id=bid.id) }}" class="btn btn-primary">✏️ Edit</a>
+            {% endif %}
+            <a href="{{ url_for('bid.list_bids') }}" class="btn btn-secondary">← Back to List</a>
+        </div>
+    </div>
+
+    <div class="bid-details-grid">
+        <div class="detail-card">
+            <h3>📋 Bid Information</h3>
+            <table class="detail-table">
+                <tr>
+                    <th>Vendor:</th>
+                    <td>{{ bid.vendor.company_name }}</td>
+                </tr>
+                <tr>
+                    <th>Price:</th>
+                    <td><strong>₹{{ "{:,.2f}".format(bid.price) }}</strong></td>
+                </tr>
+                <tr>
+                    <th>Status:</th>
+                    <td><span class="status-badge status-{{ bid.status.lower() }}">{{ bid.status.replace('_', ' ')
+                            }}</span></td>
+                </tr>
+                <tr>
+                    <th>Created:</th>
+                    <td>{{ bid.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                </tr>
+                {% if bid.submitted_at %}
+                <tr>
+                    <th>Submitted:</th>
+                    <td>{{ bid.submitted_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                </tr>
+                {% endif %}
+                {% if bid.document_path %}
+                <tr>
+                    <th>Document:</th>
+                    <td>
+                        📄 {{ bid.document_path.split('/')[-1] }}
+                        <br><small>Hash: {{ bid.document_hash[:16] }}...</small>
+                    </td>
+                </tr>
+                {% endif %}
+            </table>
+        </div>
+
+        <div class="detail-card">
+            <h3>📝 Description</h3>
+            <p>{{ bid.description }}</p>
+        </div>
+    </div>
+
+    {% if versions and versions|length > 1 %}
+    <div class="detail-card">
+        <h3>🔄 Version History</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Version</th>
+                    <th>Created</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in versions %}
+                <tr {% if v.id==bid.id %}class="current-version" {% endif %}>
+                    <td>v{{ v.version }} {% if v.id == bid.id %}<span class="badge">Current</span>{% endif %}</td>
+                    <td>{{ v.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>₹{{ "{:,.2f}".format(v.price) }}</td>
+                    <td><span class="status-badge status-{{ v.status.lower() }}">{{ v.status }}</span></td>
+                    <td>
+                        {% if v.id != bid.id %}
+                        <a href="{{ url_for('bid.view_bid', bid_id=v.id) }}" class="btn btn-sm">View</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if evaluations %}
+    <div class="detail-card">
+        <h3>⭐ Evaluations</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Evaluator</th>
+                    <th>Score</th>
+                    <th>Comments</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for eval in evaluations %}
+                <tr>
+                    <td>{{ eval.evaluator.username }}</td>
+                    <td><strong>{{ eval.score }}/100</strong></td>
+                    <td>{{ eval.comments or '-' }}</td>
+                    <td>{{ eval.evaluated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if eval.is_locked %}
+                        <span class="badge badge-locked">🔒 Locked</span>
+                        {% else %}
+                        <span class="badge badge-draft">Draft</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="eval-summary">
+            Average Score: <strong>{{ "%.2f"|format(evaluations|sum(attribute='score')/evaluations|length)
+                }}/100</strong>
+        </p>
+    </div>
+    {% endif %}
+
+    {% if approvals %}
+    <div class="detail-card">
+        <h3>✅ Approval Workflow</h3>
+        <div class="approval-timeline">
+            {% for approval in approvals %}
+            <div class="approval-step {% if approval.status == 'APPROVED' %}approved{% else %}rejected{% endif %}">
+                <div class="approval-icon">
+                    {% if approval.status == 'APPROVED' %}✅{% else %}❌{% endif %}
+                </div>
+                <div class="approval-details">
+                    <h4>{{ approval.approval_type.replace('_', ' ').title() }} Approval</h4>
+                    <p>
+                        <strong>{{ approval.approver.username }}</strong>
+                        {{ 'approved' if approval.status == 'APPROVED' else 'rejected' }}
+                        on {{ approval.approved_at.strftime('%Y-%m-%d %H:%M') }}
+                    </p>
+                    {% if approval.comments %}
+                    <p class="approval-comment">💬 {{ approval.comments }}</p>
+                    {% endif %}
+                    <small>Signature: {{ approval.signature_hash[:16] }}...</small>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="detail-card blockchain-info">
+        <h3>🔗 Blockchain Verification</h3>
+        <p>This bid and all its actions are recorded in the immutable blockchain audit log.</p>
+        <a href="{{ url_for('auditor.entity_history', entity_type='BID', entity_id=bid.id) }}" class="btn btn-primary">
+            View Blockchain History
+        </a>
+    </div>
+</div>
+{% endblock %}

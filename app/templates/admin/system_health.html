@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}System Health - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>🏥 System Health Check</h2>
+
+    <div class="detail-card">
+        <h3>🔗 Blockchain Integrity</h3>
+        {% if blockchain_valid %}
+        <div class="alert alert-success">
+            ✅ <strong>Blockchain is Valid</strong><br>
+            {{ blockchain_message }}<br>
+            <strong>Total Blocks:</strong> {{ total_blocks }}
+        </div>
+        {% else %}
+        <div class="alert alert-danger">
+            ❌ <strong>Blockchain Integrity Issue Detected</strong><br>
+            {{ blockchain_message }}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="detail-card">
+        <h3>📊 Database Statistics</h3>
+        <table class="detail-table">
+            <tr>
+                <th>Users:</th>
+                <td>{{ db_stats.users }}</td>
+            </tr>
+            <tr>
+                <th>Vendors:</th>
+                <td>{{ db_stats.vendors }}</td>
+            </tr>
+            <tr>
+                <th>Bids:</th>
+                <td>{{ db_stats.bids }}</td>
+            </tr>
+            <tr>
+                <th>Evaluations:</th>
+                <td>{{ db_stats.evaluations }}</td>
+            </tr>
+            <tr>
+                <th>Approvals:</th>
+                <td>{{ db_stats.approvals }}</td>
+            </tr>
+            <tr>
+                <th>Blockchain Logs:</th>
+                <td>{{ db_stats.blockchain_logs }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="detail-card">
+        <h3>🔧 System Actions</h3>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">← Back to Admin Dashboard</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Update Bid - Secure Procurement{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>✏️ Update Bid: {{ bid.title }}</h2>
+    <p class="info-message">Creating a new version (v{{ bid.version + 1 }}) of this bid</p>
+
+    <div class="form-container">
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <div class="form-group">
+                <label for="title">Bid Title</label>
+                <input type="text" id="title" name="title" value="{{ bid.title }}">
+                <small>Leave blank to keep current: {{ bid.title }}</small>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="6">{{ bid.description }}</textarea>
+                <small>Leave blank to keep current description</small>
+            </div>
+
+            <div class="form-group">
+                <label for="price">Bid Price (INR ₹)</label>
+                <input type="number" id="price" name="price" step="0.01" min="0" value="{{ bid.price }}">
+                <small>Current: ₹{{ "{:,.2f}".format(bid.price) }}</small>
+            </div>
+
+            <div class="form-group">
+                <label for="document">Update Supporting Documents (Optional)</label>
+                <input type="file" id="document" name="document" accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg">
+                <small>
+                    Current: {% if bid.document_path %}{{ bid.document_path.split('/')[-1] }}{% else %}No document{%
+                    endif %}
+                    <br>Leave empty to keep current document
+                </small>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">💾 Create New Version</button>
+                <a href="{{ url_for('bid.view_bid', bid_id=bid.id) }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
