@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🔐 Secure Defense Procurement & Vendor Transparency System
 
 A blockchain-backed procurement platform ensuring transparency, accountability, and integrity in defense procurement processes.
@@ -369,3 +370,6 @@ For issues or questions:
 ---
 
 **Built with ❤️ for transparent and secure procurement**
+=======
+# Detrox-
+>>>>>>> dc23e32d6926d374cdef3ec728898e6987c56f42
